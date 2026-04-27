@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>To Do List</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Todo App</title>
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta2/css/all.min.css"
@@ -15,24 +15,153 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <form class="form">
-      <input
-        type="text"
-        class="input"
-        placeholder="Enter your task"
-        autocomplete="off"
-      />
-      <ul class="list">
-        <!-- <li>
-          Buy Milk <i class="fas fa-check-square"></i
-          ><i class="fas fa-trash"></i>
-        </li>
-        <li class="checked">
-          Call David <i class="fas fa-check-square"></i
-          ><i class="fas fa-trash"></i>
-        </li> -->
-      </ul>
-    </form>
+    <div class="container">
+      <header class="header">
+        <h1 class="title">
+          <i class="fas fa-check-circle"></i>
+          Todo List
+        </h1>
+        <p class="subtitle">Organize your tasks, boost your productivity</p>
+      </header>
+
+      <div class="search-bar">
+        <i class="fas fa-search search-icon"></i>
+        <input
+          type="text"
+          class="search-input"
+          id="searchInput"
+          placeholder="Search tasks..."
+        />
+      </div>
+
+      <div class="filter-tabs">
+        <button class="filter-tab active" data-filter="all">
+          <i class="fas fa-list"></i>
+          <span class="tab-text">All</span>
+        </button>
+        <button class="filter-tab" data-filter="active">
+          <i class="fas fa-clock"></i>
+          <span class="tab-text">Active</span>
+        </button>
+        <button class="filter-tab" data-filter="completed">
+          <i class="fas fa-check-double"></i>
+          <span class="tab-text">Done</span>
+        </button>
+      </div>
+
+      <div class="category-section">
+        <div class="category-header">
+          <span class="category-label">Categories</span>
+          <button class="add-category-btn" id="addCategoryBtn">
+            <i class="fas fa-plus"></i>
+          </button>
+        </div>
+        <div class="category-list" id="categoryList"></div>
+      </div>
+
+      <form class="add-task-form" id="addTaskForm">
+        <div class="input-group">
+          <input
+            type="text"
+            class="task-input"
+            id="taskInput"
+            placeholder="What needs to be done?"
+            autocomplete="off"
+          />
+          <select class="category-select" id="categorySelect">
+            <option value="general" selected>General</option>
+          </select>
+          <button type="submit" class="add-task-btn">
+            <i class="fas fa-plus"></i>
+            <span class="btn-text">Add</span>
+          </button>
+        </div>
+      </form>
+
+      <div class="stats-bar">
+        <div class="stat">
+          <span class="stat-number" id="totalCount">0</span>
+          <span class="stat-label">Total</span>
+        </div>
+        <div class="stat">
+          <span class="stat-number" id="activeCount">0</span>
+          <span class="stat-label">Active</span>
+        </div>
+        <div class="stat">
+          <span class="stat-number" id="completedCount">0</span>
+          <span class="stat-label">Done</span>
+        </div>
+      </div>
+
+      <div class="task-list-container">
+        <ul class="task-list" id="taskList"></ul>
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">
+            <i class="fas fa-clipboard-list"></i>
+          </div>
+          <p class="empty-title" id="emptyTitle">No tasks yet</p>
+          <p class="empty-desc" id="emptyDesc">Add your first task above to get started</p>
+        </div>
+      </div>
+
+      <div class="clear-section">
+        <button class="clear-btn" id="clearCompletedBtn">
+          <i class="fas fa-trash-alt"></i> Clear Completed
+        </button>
+      </div>
+    </div>
+
+    <div class="modal" id="categoryModal">
+      <div class="modal-content">
+        <h3>New Category</h3>
+        <input
+          type="text"
+          class="modal-input"
+          id="newCategoryInput"
+          placeholder="Category name..."
+        />
+        <div class="color-picker">
+          <span>Color:</span>
+          <div class="color-options" id="colorOptions">
+            <span class="color-option active" data-color="#6366f1"></span>
+            <span class="color-option" data-color="#8b5cf6"></span>
+            <span class="color-option" data-color="#ec4899"></span>
+            <span class="color-option" data-color="#f97316"></span>
+            <span class="color-option" data-color="#10b981"></span>
+            <span class="color-option" data-color="#3b82f6"></span>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="modal-btn cancel" id="cancelCategoryBtn">Cancel</button>
+          <button class="modal-btn confirm" id="confirmCategoryBtn">Add</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="editModal">
+      <div class="modal-content">
+        <h3>Edit Task</h3>
+        <input
+          type="text"
+          class="modal-input"
+          id="editTaskInput"
+          placeholder="Task content..."
+        />
+        <div class="edit-category-section">
+          <span>Category:</span>
+          <select class="edit-category-select" id="editCategorySelect">
+            <option value="general">General</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button class="modal-btn cancel" id="cancelEditBtn">Cancel</button>
+          <button class="modal-btn confirm" id="confirmEditBtn">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="confetti-container" id="confettiContainer"></div>
+
     <script src="index.js"></script>
   </body>
 </html>
