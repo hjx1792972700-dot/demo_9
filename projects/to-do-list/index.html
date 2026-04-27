@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Todo App</title>
     <link
       rel="stylesheet"
@@ -36,13 +36,16 @@
 
       <div class="filter-tabs">
         <button class="filter-tab active" data-filter="all">
-          <i class="fas fa-list"></i> All
+          <i class="fas fa-list"></i>
+          <span class="tab-text">All</span>
         </button>
         <button class="filter-tab" data-filter="active">
-          <i class="fas fa-clock"></i> Active
+          <i class="fas fa-clock"></i>
+          <span class="tab-text">Active</span>
         </button>
         <button class="filter-tab" data-filter="completed">
-          <i class="fas fa-check-double"></i> Completed
+          <i class="fas fa-check-double"></i>
+          <span class="tab-text">Done</span>
         </button>
       </div>
 
@@ -69,7 +72,8 @@
             <option value="general" selected>General</option>
           </select>
           <button type="submit" class="add-task-btn">
-            <i class="fas fa-plus"></i> Add
+            <i class="fas fa-plus"></i>
+            <span class="btn-text">Add</span>
           </button>
         </div>
       </form>
@@ -92,9 +96,11 @@
       <div class="task-list-container">
         <ul class="task-list" id="taskList"></ul>
         <div class="empty-state" id="emptyState">
-          <i class="fas fa-clipboard-list"></i>
-          <p>No tasks yet</p>
-          <span>Add your first task above to get started</span>
+          <div class="empty-icon">
+            <i class="fas fa-clipboard-list"></i>
+          </div>
+          <p class="empty-title" id="emptyTitle">No tasks yet</p>
+          <p class="empty-desc" id="emptyDesc">Add your first task above to get started</p>
         </div>
       </div>
 
@@ -131,6 +137,30 @@
         </div>
       </div>
     </div>
+
+    <div class="modal" id="editModal">
+      <div class="modal-content">
+        <h3>Edit Task</h3>
+        <input
+          type="text"
+          class="modal-input"
+          id="editTaskInput"
+          placeholder="Task content..."
+        />
+        <div class="edit-category-section">
+          <span>Category:</span>
+          <select class="edit-category-select" id="editCategorySelect">
+            <option value="general">General</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button class="modal-btn cancel" id="cancelEditBtn">Cancel</button>
+          <button class="modal-btn confirm" id="confirmEditBtn">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="confetti-container" id="confettiContainer"></div>
 
     <script src="index.js"></script>
   </body>

@@ -2,6 +2,8 @@ const taskInput = document.getElementById("taskInput");
 const addTaskForm = document.getElementById("addTaskForm");
 const taskList = document.getElementById("taskList");
 const emptyState = document.getElementById("emptyState");
+const emptyTitle = document.getElementById("emptyTitle");
+const emptyDesc = document.getElementById("emptyDesc");
 const searchInput = document.getElementById("searchInput");
 const filterTabs = document.querySelectorAll(".filter-tab");
 const categorySelect = document.getElementById("categorySelect");
@@ -17,6 +19,13 @@ const totalCount = document.getElementById("totalCount");
 const activeCount = document.getElementById("activeCount");
 const completedCount = document.getElementById("completedCount");
 
+const editModal = document.getElementById("editModal");
+const editTaskInput = document.getElementById("editTaskInput");
+const editCategorySelect = document.getElementById("editCategorySelect");
+const cancelEditBtn = document.getElementById("cancelEditBtn");
+const confirmEditBtn = document.getElementById("confirmEditBtn");
+const confettiContainer = document.getElementById("confettiContainer");
+
 let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
 let categories = JSON.parse(localStorage.getItem("categories")) || [
   { id: "general", name: "General", color: "#6366f1" },
@@ -24,20 +33,27 @@ let categories = JSON.parse(localStorage.getItem("categories")) || [
 let currentFilter = "all";
 let currentCategoryFilter = "all";
 let selectedColor = "#6366f1";
+let editingTaskId = null;
 
 function init() {
   renderCategories();
   renderTasks();
   updateStats();
+  updateClearButton();
 }
 
 function renderCategories() {
   categoryList.innerHTML = "";
-  
+
   const allPill = document.createElement("span");
   allPill.className = `category-pill ${currentCategoryFilter === "all" ? "active" : ""}`;
   allPill.textContent = "All";
-  allPill.style.background = currentCategoryFilter === "all" ? "linear-gradient(135deg, #6366f1, #8b5cf6)" : "";
+  if (currentCategoryFilter === "all") {
+    allPill.style.background = "linear-gradient(135deg, #6366f1, #8b5cf6)";
+  } else {
+    allPill.style.background = "";
+    allPill.style.color = "#6b7280";
+  }
   allPill.addEventListener("click", () => {
     currentCategoryFilter = "all";
     renderCategories();
@@ -48,11 +64,11 @@ function renderCategories() {
   categories.forEach((category) => {
     const pill = document.createElement("span");
     pill.className = `category-pill ${currentCategoryFilter === category.id ? "active" : ""}`;
-    
+
     const nameSpan = document.createElement("span");
     nameSpan.textContent = category.name;
     pill.appendChild(nameSpan);
-    
+
     if (category.id !== "general") {
       const deleteIcon = document.createElement("i");
       deleteIcon.className = "fas fa-times delete-cat";
@@ -85,6 +101,14 @@ function renderCategories() {
     option.value = category.id;
     option.textContent = category.name;
     categorySelect.appendChild(option);
+  });
+
+  editCategorySelect.innerHTML = "";
+  categories.forEach((category) => {
+    const option = document.createElement("option");
+    option.value = category.id;
+    option.textContent = category.name;
+    editCategorySelect.appendChild(option);
   });
 }
 
@@ -137,6 +161,51 @@ function getFilteredTasks() {
   return filtered;
 }
 
+function getEmptyStateContent() {
+  const searchTerm = searchInput.value.toLowerCase().trim();
+  const hasTasks = tasks.length > 0;
+  const filteredTasks = getFilteredTasks();
+
+  if (searchTerm && filteredTasks.length === 0) {
+    return {
+      icon: "fas fa-search",
+      title: "No tasks found",
+      desc: `Try searching for something else`,
+    };
+  }
+
+  if (currentFilter === "completed" && filteredTasks.length === 0) {
+    return {
+      icon: "fas fa-trophy",
+      title: "Nothing completed yet",
+      desc: hasTasks ? "Complete some tasks to see them here" : "Add tasks and mark them complete",
+    };
+  }
+
+  if (currentFilter === "active" && filteredTasks.length === 0) {
+    return {
+      icon: "fas fa-check-circle",
+      title: "All caught up!",
+      desc: "No active tasks. Great job!",
+    };
+  }
+
+  if (currentCategoryFilter !== "all" && filteredTasks.length === 0) {
+    const category = categories.find((c) => c.id === currentCategoryFilter);
+    return {
+      icon: "fas fa-folder-open",
+      title: `No tasks in "${category?.name || 'this category'}"`,
+      desc: "Add tasks with this category to see them here",
+    };
+  }
+
+  return {
+    icon: "fas fa-clipboard-list",
+    title: "No tasks yet",
+    desc: "Add your first task above to get started",
+  };
+}
+
 function renderTasks() {
   const filteredTasks = getFilteredTasks();
   taskList.innerHTML = "";
@@ -144,21 +213,28 @@ function renderTasks() {
   if (filteredTasks.length === 0) {
     emptyState.style.display = "block";
     taskList.style.display = "none";
+
+    const content = getEmptyStateContent();
+    const iconEl = emptyState.querySelector(".empty-icon i");
+    iconEl.className = content.icon;
+    emptyTitle.textContent = content.title;
+    emptyDesc.textContent = content.desc;
   } else {
     emptyState.style.display = "none";
     taskList.style.display = "block";
 
-    filteredTasks.forEach((task) => {
+    filteredTasks.forEach((task, index) => {
       const category = categories.find((c) => c.id === task.category);
       const li = document.createElement("li");
       li.className = `task-item ${task.completed ? "completed" : ""}`;
       li.dataset.id = task.id;
+      li.style.animationDelay = `${index * 0.05}s`;
 
       li.innerHTML = `
         <div class="task-checkbox" data-action="toggle">
           <i class="fas fa-check"></i>
         </div>
-        <div class="task-content">
+        <div class="task-content" data-action="edit">
           <span class="task-text">${escapeHtml(task.text)}</span>
           ${
             category
@@ -183,6 +259,7 @@ function renderTasks() {
   }
 
   updateStats();
+  updateClearButton();
 }
 
 function escapeHtml(text) {
@@ -205,11 +282,50 @@ function addTask(text, category) {
 }
 
 function toggleTask(id) {
+  const task = tasks.find((t) => t.id === id);
+  const wasCompleted = task?.completed;
+
   tasks = tasks.map((task) =>
     task.id === id ? { ...task, completed: !task.completed } : task
   );
   saveTasks();
   renderTasks();
+
+  if (wasCompleted === false && task?.completed === false) {
+    const li = taskList.querySelector(`[data-id="${id}"]`);
+    if (li) {
+      setTimeout(() => {
+        triggerConfetti(li);
+      }, 300);
+    }
+  }
+}
+
+function triggerConfetti(element) {
+  const rect = element.getBoundingClientRect();
+  const colors = ["#6366f1", "#8b5cf6", "#10b981", "#f59e0b", "#ec4899", "#3b82f6"];
+
+  for (let i = 0; i < 30; i++) {
+    setTimeout(() => {
+      const confetti = document.createElement("div");
+      confetti.className = "confetti";
+      confetti.style.left = `${rect.left + rect.width / 2}px`;
+      confetti.style.top = `${rect.top + rect.height / 2}px`;
+      confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+      confetti.style.borderRadius = Math.random() > 0.5 ? "50%" : "2px";
+      confetti.style.animationDuration = `${2 + Math.random() * 2}s`;
+
+      const angle = Math.random() * Math.PI * 2;
+      const velocity = 5 + Math.random() * 10;
+      confetti.style.transform = `translate(${Math.cos(angle) * velocity * 10}px, ${Math.sin(angle) * velocity * 10}px)`;
+
+      confettiContainer.appendChild(confetti);
+
+      setTimeout(() => {
+        confetti.remove();
+      }, 4000);
+    }, i * 30);
+  }
 }
 
 function deleteTask(id) {
@@ -224,18 +340,40 @@ function deleteTask(id) {
   }
 }
 
-function editTask(id) {
+function openEditModal(id) {
   const task = tasks.find((t) => t.id === id);
   if (!task) return;
 
-  const newText = prompt("Edit task:", task.text);
-  if (newText !== null && newText.trim()) {
+  editingTaskId = id;
+  editTaskInput.value = task.text;
+  editCategorySelect.value = task.category;
+  editModal.classList.add("show");
+  editTaskInput.focus();
+  editTaskInput.select();
+}
+
+function closeEditModal() {
+  editingTaskId = null;
+  editModal.classList.remove("show");
+}
+
+function saveEdit() {
+  if (!editingTaskId) return;
+
+  const newText = editTaskInput.value.trim();
+  const newCategory = editCategorySelect.value;
+
+  if (newText) {
     tasks = tasks.map((t) =>
-      t.id === id ? { ...t, text: newText.trim() } : t
+      t.id === editingTaskId
+        ? { ...t, text: newText, category: newCategory }
+        : t
     );
     saveTasks();
     renderTasks();
   }
+
+  closeEditModal();
 }
 
 function saveTasks() {
@@ -246,6 +384,11 @@ function updateStats() {
   totalCount.textContent = tasks.length;
   activeCount.textContent = tasks.filter((t) => !t.completed).length;
   completedCount.textContent = tasks.filter((t) => t.completed).length;
+}
+
+function updateClearButton() {
+  const completedTasks = tasks.filter((t) => t.completed);
+  clearCompletedBtn.disabled = completedTasks.length === 0;
 }
 
 function clearCompleted() {
@@ -291,7 +434,7 @@ taskList.addEventListener("click", (e) => {
   if (actionBtn) {
     const action = actionBtn.dataset.action;
     if (action === "toggle") toggleTask(id);
-    if (action === "edit") editTask(id);
+    if (action === "edit") openEditModal(id);
     if (action === "delete") deleteTask(id);
   }
 });
@@ -338,6 +481,33 @@ categoryModal.addEventListener("click", (e) => {
 newCategoryInput.addEventListener("keypress", (e) => {
   if (e.key === "Enter") {
     confirmCategoryBtn.click();
+  }
+});
+
+cancelEditBtn.addEventListener("click", closeEditModal);
+
+confirmEditBtn.addEventListener("click", saveEdit);
+
+editModal.addEventListener("click", (e) => {
+  if (e.target === editModal) {
+    closeEditModal();
+  }
+});
+
+editTaskInput.addEventListener("keypress", (e) => {
+  if (e.key === "Enter") {
+    saveEdit();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (categoryModal.classList.contains("show")) {
+      categoryModal.classList.remove("show");
+    }
+    if (editModal.classList.contains("show")) {
+      closeEditModal();
+    }
   }
 });
 
